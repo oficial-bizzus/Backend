@@ -1,0 +1,212 @@
+CREATE DATABASE IF NOT EXISTS db_node_test
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE db_node_test;
+
+SET FOREIGN_KEY_CHECKS = 0;
+
+-- 1. Roles
+CREATE TABLE IF NOT EXISTS Roles (
+  role_id          INT NOT NULL AUTO_INCREMENT,
+  role_name        VARCHAR(255) NOT NULL,
+  role_description VARCHAR(255) NULL,
+  createdAt        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt        DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (role_id),
+  UNIQUE KEY uq_role_name (role_name)
+) ENGINE=InnoDB;
+
+-- 2. UserStatuses
+CREATE TABLE IF NOT EXISTS UserStatuses (
+  userStatus_id          INT NOT NULL AUTO_INCREMENT,
+  userStatus_name        VARCHAR(255) NOT NULL,
+  userStatus_description VARCHAR(255) NULL,
+  createdAt              DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt              DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (userStatus_id),
+  UNIQUE KEY uq_userStatus_name (userStatus_name)
+) ENGINE=InnoDB;
+
+-- 3. Users
+CREATE TABLE IF NOT EXISTS Users (
+  id_usuario    CHAR(36) NOT NULL,
+  user_user     VARCHAR(255) NOT NULL,
+  user_password VARCHAR(255) NOT NULL,
+  userStatus_fk INT NOT NULL,
+  role_fk       INT NOT NULL,
+  PRIMARY KEY (id_usuario),
+  UNIQUE KEY uq_user_user (user_user),
+  CONSTRAINT fk_users_status FOREIGN KEY (userStatus_fk)
+    REFERENCES UserStatuses (userStatus_id) ON DELETE RESTRICT ON UPDATE CASCADE,
+  CONSTRAINT fk_users_role FOREIGN KEY (role_fk)
+    REFERENCES Roles (role_id) ON DELETE RESTRICT ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- 4. Category
+CREATE TABLE IF NOT EXISTS Category (
+  category_id          INT NOT NULL AUTO_INCREMENT,
+  category_name        VARCHAR(255) NOT NULL,
+  category_description VARCHAR(255) NULL,
+  category_status      TINYINT(1) NULL DEFAULT 1,
+  category_image       VARCHAR(255) NULL,
+  category_code        VARCHAR(50)  NULL,
+  category_created_by  VARCHAR(100) NULL,
+  createdAt            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt            DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (category_id)
+) ENGINE=InnoDB;
+
+-- 5. Product
+CREATE TABLE IF NOT EXISTS Product (
+  product_id          INT NOT NULL AUTO_INCREMENT,
+  product_name        VARCHAR(255) NOT NULL,
+  product_description VARCHAR(255) NULL,
+  product_price       DECIMAL(10,2) NOT NULL,
+  product_stock       INT NOT NULL,
+  category_fk         INT NOT NULL,
+  product_status      ENUM('active','inactive','out_of_stock') NULL DEFAULT 'active',
+  createdAt           DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updatedAt           DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (product_id),
+  CONSTRAINT fk_product_category FOREIGN KEY (category_fk)
+    REFERENCES Category (category_id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- 6. comment
+CREATE TABLE IF NOT EXISTS comment (
+  id_comment   INT NOT NULL AUTO_INCREMENT,
+  id_usuarios  INT NOT NULL,
+  id_productos INT NOT NULL,
+  calificacion INT NOT NULL,
+  comment      VARCHAR(300) NOT NULL,
+  fecha        DATETIME NOT NULL,
+  estado       VARCHAR(15) NOT NULL,
+  PRIMARY KEY (id_comment),
+  CONSTRAINT fk_comment_product FOREIGN KEY (id_productos)
+    REFERENCES Product (product_id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- 7. carrito
+CREATE TABLE IF NOT EXISTS carrito (
+  id_carrito     INT NOT NULL AUTO_INCREMENT,
+  id_usuario     CHAR(36) NOT NULL,
+  fecha_agregado DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id_carrito),
+  CONSTRAINT fk_carrito_usuario FOREIGN KEY (id_usuario)
+    REFERENCES Users (id_usuario) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- 8. carrito_items
+CREATE TABLE IF NOT EXISTS carrito_items (
+  id              INT NOT NULL AUTO_INCREMENT,
+  id_carrito      INT NOT NULL,
+  id_productos    INT NOT NULL,
+  talla           VARCHAR(10) NOT NULL,
+  cantidad        INT NOT NULL,
+  color           VARCHAR(30) NOT NULL,
+  precio_unitario DECIMAL(12,2) NOT NULL,
+  subtotal        DECIMAL(14,2) NOT NULL,
+  PRIMARY KEY (id),
+  CONSTRAINT fk_items_carrito FOREIGN KEY (id_carrito)
+    REFERENCES carrito (id_carrito) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_items_producto FOREIGN KEY (id_productos)
+    REFERENCES Product (product_id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- 9. medio_pago
+CREATE TABLE IF NOT EXISTS medio_pago (
+  id_medio_pago INT NOT NULL AUTO_INCREMENT,
+  nombre_metodo VARCHAR(50) NOT NULL,
+  tipo          VARCHAR(20) NOT NULL,
+  descripcion   VARCHAR(200) NULL,
+  activo        TINYINT(1) NULL DEFAULT 1,
+  PRIMARY KEY (id_medio_pago)
+) ENGINE=InnoDB;
+
+-- 10. metodo_envio
+CREATE TABLE IF NOT EXISTS metodo_envio (
+  id_metodos_envio INT NOT NULL AUTO_INCREMENT,
+  nombre_metodo    VARCHAR(50) NOT NULL,
+  descripcion      VARCHAR(100) NULL,
+  costo_envio      DECIMAL(10,2) NULL,
+  dias_entrega_min INT NULL,
+  activo           INT NULL,
+  prioridad        INT NULL,
+  Metodos_Enviocol VARCHAR(45) NULL,
+  PRIMARY KEY (id_metodos_envio)
+) ENGINE=InnoDB;
+
+-- 11. ventas
+CREATE TABLE IF NOT EXISTS ventas (
+  id_ventas       INT NOT NULL AUTO_INCREMENT,
+  id_usuario      INT NOT NULL,
+  id_medio_pago   INT NOT NULL,
+  id_medio_envio  INT NOT NULL,
+  telefono        VARCHAR(20) NOT NULL,
+  direccion_envio VARCHAR(200) NOT NULL,
+  ciudad          VARCHAR(50) NOT NULL,
+  fecha_venta     DATETIME NOT NULL,
+  subtotal        DECIMAL(14,2) NOT NULL,
+  costo_envio     DECIMAL(10,2) NOT NULL,
+  total           DECIMAL(14,2) NOT NULL,
+  estado_venta    VARCHAR(20) NOT NULL,
+  PRIMARY KEY (id_ventas),
+  CONSTRAINT fk_ventas_pago FOREIGN KEY (id_medio_pago)
+    REFERENCES medio_pago (id_medio_pago) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_ventas_envio FOREIGN KEY (id_medio_envio)
+    REFERENCES metodo_envio (id_metodos_envio) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- 12. Detalle_Ventas
+CREATE TABLE IF NOT EXISTS Detalle_Ventas (
+  id_detalle      INT NOT NULL AUTO_INCREMENT,
+  id_venta        INT NOT NULL,
+  id_producto     INT NOT NULL,
+  talla           VARCHAR(10) NULL,
+  cantidad        INT NULL,
+  color           VARCHAR(30) NULL,
+  precio_unitario DECIMAL(12,2) NULL,
+  subtotal        DECIMAL(14,2) NULL,
+  PRIMARY KEY (id_detalle),
+  CONSTRAINT fk_detalle_venta FOREIGN KEY (id_venta)
+    REFERENCES ventas (id_ventas) ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_detalle_producto FOREIGN KEY (id_producto)
+    REFERENCES Product (product_id) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- 13. Pqrs
+CREATE TABLE IF NOT EXISTS Pqrs (
+  id_pqrs         INT NOT NULL AUTO_INCREMENT,
+  id_venta        INT NULL,
+  id_usuario      INT NOT NULL,
+  nombre          VARCHAR(100) NOT NULL,
+  apellido        VARCHAR(100) NOT NULL,
+  correo          VARCHAR(100) NOT NULL,
+  telefono        VARCHAR(20)  NOT NULL,
+  tipo_pqrs       VARCHAR(20)  NOT NULL,
+  mensaje_pqrs    VARCHAR(500) NOT NULL,
+  respuesta_pqrs  VARCHAR(500) NULL,
+  fecha_pqrs      DATETIME NOT NULL,
+  fecha_respuesta DATETIME NULL,
+  estado_pqrs     VARCHAR(20) NOT NULL,
+  PRIMARY KEY (id_pqrs),
+  CONSTRAINT fk_pqrs_venta FOREIGN KEY (id_venta)
+    REFERENCES ventas (id_ventas) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+-- 14. Notificaciones
+CREATE TABLE IF NOT EXISTS Notificaciones (
+  id_notificaciones     INT NOT NULL AUTO_INCREMENT,
+  id_usuario            CHAR(36) NOT NULL,
+  mensaje               VARCHAR(200) NULL,
+  tipo                  VARCHAR(20) NULL,
+  fecha_notificaciones  DATETIME NULL,
+  estado_notificaciones INT NULL,
+  Usuarios_id_usuarios  CHAR(36) NULL,
+  PRIMARY KEY (id_notificaciones),
+  CONSTRAINT fk_notif_usuario FOREIGN KEY (Usuarios_id_usuarios)
+    REFERENCES Users (id_usuario) ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB;
+
+SET FOREIGN_KEY_CHECKS = 1;
